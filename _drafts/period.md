@@ -10,8 +10,7 @@ There's a sort of sleight of hand when folks prove the separation between BPP an
 We present a general polylog(T) algorithm in BPP for period finding for white-box functions with low tensor rank and treedwidth by a definition we will give. We conjecture but do not prove that modular exponentiation can be represented in low tensor rank and treewidth.
 
 - tensor form of function
-- FFT
-- can also just directly do this shit with primebits
+- FFT / primebits
 - after you have cheap FFT, do bisection search for a peak
 
 - conjecture
