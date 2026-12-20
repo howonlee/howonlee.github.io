@@ -13,3 +13,6 @@ We present a general polylog(T) algorithm in BPP for period finding for white-bo
 - FFT
 - can also just directly do this shit with primebits
 - after you have cheap FFT, do bisection search for a peak
+
+- conjecture
+- why conjecture
