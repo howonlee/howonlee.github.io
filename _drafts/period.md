@@ -8,3 +8,8 @@ So what is the core, ineluctable thing that needs to be done by a quantum system
 There's a sort of sleight of hand when folks prove the separation between BPP and BQP where the definition of the computation needed to make the separation depends upon the computation itself being a black box. But the grand _thing_ we care about computing the period of in BQP with Shor's algorithm is modular exponentiation, which is very white-box. Ordinary folks implement modular exponentiation all the time. Montgomery's algorithm shows that even the fine details of the implementation matter in practical cases, even.
 
 We present a general polylog(T) algorithm in BPP for period finding for white-box functions with low tensor rank and treedwidth by a definition we will give. We conjecture but do not prove that modular exponentiation can be represented in low tensor rank and treewidth.
+
+- tensor form of function
+- FFT
+- can also just directly do this shit with primebits
+- after you have cheap FFT, do bisection search for a peak
