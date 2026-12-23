@@ -2,6 +2,8 @@
 
 There is a naivety that people often get caught up in when they see the edifice of quantum computing: "What if we could just do quantum computing for a subset of the overall problem when dealing with problems and just do classical computing for the rest?"
 
+This essay takes the classical half of that division seriously, and points it at what turns out to be the core: period finding.
+
 In fact, that is already baked into the notion of quantum computing in the first place. 4000 classical bits of memory is so cheap that it's impossible to actually buy as few as 4000 bits: you are forced to buy 2 GB and then the division to find how enormously cheap 4000 bits boggles the mind. 4000 quality, entangling, error-corrected, non-adiabatic quantum bits is beyond the current capability of the human race. Perhaps if a world-power nation-state decided to devote 5% of its GDP to it for a decade, maybe.
 
 # The Sleight of Hand
@@ -36,6 +38,24 @@ $$\operatorname{tw}(G) = \min_{\text{tree decompositions } \mathcal{T}} \max_{\t
 
 where a tree decomposition covers all vertices and edges of $G$ with bags arranged in a tree such that every vertex's bags form a connected subtree.
 
+# The Representation
+
+The pipeline below uses a vocabulary the two definitions above do not cover, so it is fixed here before the algorithm. The compact object is a CRT-factorized representation of $f$ over the known modulus $N = p_1 p_2 \cdots p_n$: the coordinates of a point $x$ are its residues $(x \bmod p_1, \ldots, x \bmod p_n)$, which the Chinese remainder theorem identifies with $x$. The moduli are ours — chosen, known, and small. The family of compact objects has two members:
+
+- **primebit** — the rank-1 leaf of the family: a CP rank-1 tensor in the sense just defined, $f(x) = \prod_i v_i(x \bmod p_i)$, with one coordinate vector $v_i$ of length $p_i$ per modulus.
+- **tree network** — the general case: the same tensor carried as a network over the CRT coordinates, with bounded bond dimension $\chi$ and bounded treewidth.
+
+Four primitives come with the representation; each acts in place on the compact object:
+
+- **`roll`** — the shift $S^d f(x) = f(x+d)$.
+- **`dft`** — the DFT applied in place, as per-leg small DFTs (Good–Thomas).
+- **`dft_coeff`** — a single frequency as one contraction: the probe.
+- **`born_sample`** — a draw from the Born distribution of the spectrum.
+
+# The Scope of the Claim
+
+**The claim in one paragraph:** Conditional on the supplied representation — $f$ given as the compact object above, primebit or tree network, with $R = \operatorname{polylog}$ and bounded $w$ — the minimal period $T$ is computable in $\mathrm{polylog}(T)$ time while touching the $N$-element array zero times. Within that, the routes differ: **Route A** (Fact 3) is BPP proper and promise-free — Shor's measurement step run on the compact state, needing no assumption beyond periodicity — but its cost claim is for tree networks, since Born-sampling a CP sum carries cross-terms and would need rejection or squaring-up; **Route B** (Fact 4) is deterministic but carries a flatness promise (every tooth carries at least a $1/\mathrm{poly}(N)$ fraction of the spectral $L^2$ mass), and its clean identity assumes $T \mid N$, the windowed case reverting to continued fractions; **verification** (Fact 5) is promise-free for both routes. **Conjectural**, and separate from all of the above: whether modular exponentiation admits such a representation over a coordinate system we can name without already knowing $T$ — bits, or the CRT coordinates of the known $N$. Over $\mathbb{Z}/T$ itself a rank-1 representation does exist, but producing it is equivalent to knowing $T$'s factorization, so the circularity there is total; the conjecture concerns a nameable coordinate system, and it is a conjecture, not a theorem.
+
 # Algorithm
 
 Our algorithm finds the period of $f$ in $\text{BPP}$ in $\mathrm{polylog}(T)$ time if there is such a low-rank, low-treewidth representation. The treewidth condition matters because CP rank alone does not capture all efficient contraction structures. A tensor network with treewidth $w$ and bounded bond dimension $\chi$ contracts in $O(n \cdot \chi^{w+1})$, which is why we pair the two parameters:
@@ -44,9 +64,7 @@ $$\text{cost of contracting } F \;\asymp\; n \cdot \chi^{\,w+1},$$
 
 and demand both $R = \operatorname{polylog}$ and bounded $w$.
 
-**The pipeline in one breath:** (1) hold `f` as a compact CRT-factorized object (primebit = rank-1 leaf of the family; tree network = general case); (2) the shift operator and the DFT both act *in place* on this family (per-coordinate rolls, per-leg small DFTs — Good–Thomas, exactly your `dft`); (3) the DFT diagonalizes shifts, which yields a promise-free identity: minimal period T = N / gcd(N, supp f̂); (4) the support of f̂ is literally the hidden subgroup Δ·Z/N with Δ = N/T — the quantum algorithm *samples* it (measurement), your white-box representation lets you *query* it (one contraction per frequency); (5) recover Δ, verify.
-
-About your bisection instinct: it's right, but it needs one repair. An exactly-periodic signal has a **comb** spectrum — exactly zero off the teeth — so there is no envelope and no unimodality to bisect on. You cannot bisect the frequency axis. What you *can* bisect is the **divisor lattice**: the predicate "is there a peak at N/q^j" turns out to equal "q^j divides T," which is monotone in j. That's the rigorous version of "bisection search to find the peak."
+**The pipeline in one breath:** (1) hold `f` as a compact CRT-factorized object (primebit = rank-1 leaf of the family; tree network = general case); (2) the shift operator and the DFT both act *in place* on this family (per-coordinate rolls, per-leg small DFTs — Good–Thomas, the `dft` primitive); (3) the DFT diagonalizes shifts, which yields a promise-free identity: minimal period T = N / gcd(N, supp f̂); (4) the support of f̂ is literally the hidden subgroup Δ·Z/N with Δ = N/T — the quantum algorithm *samples* it (measurement), the white-box representation lets you *query* it (one contraction per frequency); (5) recover Δ, verify.
 
 Everything below consumes the compact representation as an oracle-input and touches the N-element array zero times. Three facts, all already visible in the primebit code.
 
@@ -100,24 +118,6 @@ def period_by_sampling(pb: Primebit, rng, shots: int = 64) -> int:   # Route A
     T = length(pb) // reduce(gcd, s, length(pb))     # Shor's post-processing, verbatim
     # ...verify, check minimality, resample on failure...
 ```
-
----
-
-## A sharpening worth adding to the Condition section
-
-Your conjecture can be tightened, and the tightening strengthens your circularity point. $f(x) = a^x \bmod N$ is **already rank 1** — over $\mathbb{Z}/T$ itself. Writing $T = \prod_i q_i^{e_i}$ and the CRT reconstruction $x = \sum_i r_i M_i y_i \bmod T$, exponents add: $a^x = \prod_i (a^{M_i y_i})^{r_i}$. Each coordinate vector is geometric with ratio $w_i = a^{M_i y_i}$, and $w_i^{q_i^{e_i}} = (a^T)^{y_i} = 1$ — so the ratios are precisely roots of unity, which is exactly the case where your docstring says a geometric sequence *does* factor over CRT coordinates. So: a perfect primebit, rank 1, over the very group whose structure is the answer. The conjecture is therefore not "does a low-rank representation exist" (it does, rank 1, over $\mathbb{Z}/T$ — and producing it is equivalent to knowing $T$'s factorization, so the circularity is total, not incidental) but "**does one exist over a coordinate system we can name without already knowing $T$**" — bits, or the CRT coordinates of the known $N$. That's the honest statement, and it's a better one.
-
----
-
-## Loose ends the section should acknowledge
-
-- **Flatness promise**: needed only for Route B; fold it into the theorem statement or lean on Route A.
-- **CP-rank sums vs. tree networks**: probes, shifts, and the DFT-in-place are fine for both; but Born *sampling* a sum has cross-terms — for CP sums Route A needs rejection or squaring-up, while tree networks sample cleanly by sequential marginal contractions. Say "tree networks" where you claim Route A's cost.
-- **$T \nmid N$**: Route B's clean identity assumes $f$ lives on $\mathbb{Z}/N$ (period dividing the modulus); the windowed case reverts to continued fractions. One sentence suffices.
-- **The file is missing one primitive**: `roll`. It's a one-liner (above), and the essay's algorithm section references it, so add it.
-- **Labeling**: Route B is deterministic (ZPP-with-promise flavored); only Route A is BPP proper. Your abstract currently claims BPP — have the section support that claim via Route A explicitly.
-
-The conceptual throughline I'd keep visible: quantum gives you coset *samples* of the hidden subgroup; the white-box compact representation gives you membership *queries*; the FFT-in-place is what converts one into the other, and bisection is what membership queries buy you that sampling can't.
 
 # Condition
 
