@@ -1,3 +1,7 @@
+Wordings remain a little bit shit.
+- line-by-line reading aloud
+- line-by-line brute copying
+
 # Introduction
 
 There is a naivety that people often get caught up in when they see the edifice of quantum computing: "What if we could just do quantum computing for a subset of the overall problem when dealing with problems and just do classical computing for the rest?"
