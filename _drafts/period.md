@@ -56,7 +56,7 @@ Four primitives come with the representation; each acts in place on the compact 
 
 # The Scope of the Claim
 
-**The claim in one paragraph:** Conditional on the supplied representation — $f$ given as the compact object above, primebit or tree network, with $R = \operatorname{polylog}$ and bounded $w$ — the minimal period $T$ is computable in $\mathrm{polylog}(T)$ time while touching the $N$-element array zero times. Within that, the routes differ: **Route A** (Fact 3) is BPP proper and promise-free — Shor's measurement step run on the compact state, needing no assumption beyond periodicity — but its cost claim is for tree networks, since Born-sampling a CP sum carries cross-terms and would need rejection or squaring-up; **Route B** (Fact 4) is deterministic but carries a flatness promise (every tooth carries at least a $1/\mathrm{poly}(N)$ fraction of the spectral $L^2$ mass), and its clean identity assumes $T \mid N$, the windowed case reverting to continued fractions; **verification** (Fact 5) is promise-free for both routes. **Conjectural**, and separate from all of the above: whether modular exponentiation admits such a representation over a coordinate system we can name without already knowing $T$ — bits, or the CRT coordinates of the known $N$. Over $\mathbb{Z}/T$ itself a rank-1 representation does exist, but producing it is equivalent to knowing $T$'s factorization, so the circularity there is total; the conjecture concerns a nameable coordinate system, and it is a conjecture, not a theorem.
+**The claim in one paragraph:** Conditional on the supplied representation — $f$ given as the compact object above, primebit or tree network, with $R = \operatorname{polylog}$ and bounded $w$ — the minimal period $T$ is computable in $\mathrm{polylog}(T)$ time while touching the $N$-element array zero times. The method is Shor's measurement step run on the compact classical state — Born-sampling the spectrum and applying Shor's own post-processing — and it is BPP proper and promise-free, needing no assumption beyond periodicity. (The cost claim is for tree networks, since Born-sampling a CP sum carries cross-terms and would need rejection or squaring-up; the rank-1 case is direct.) **Verification** is promise-free as well. **Conjectural**, and separate from all of the above: whether modular exponentiation admits such a representation over a coordinate system we can name without already knowing $T$ — bits, or the CRT coordinates of the known $N$. Over $\mathbb{Z}/T$ itself a rank-1 representation does exist, but producing it is equivalent to knowing $T$'s factorization, so the circularity there is total; the conjecture concerns a nameable coordinate system, and it is a conjecture, not a theorem.
 
 # Algorithm
 
@@ -80,19 +80,13 @@ so the minimal period is
 
 $$T \;=\; \frac{N}{\gcd\big(N, \operatorname{supp}\hat f\big)}.$$
 
-When $T \mid N$ this says $\hat f$ is a comb: nonzero exactly on the subgroup $\Delta\mathbb{Z}_N$, $\Delta = N/T$, teeth of height $k\,\hat g(u)$, $k = N/T$, where $\hat g$ is the length-$T$ DFT of the single-period profile. **The peak spacing is the answer.** (Dually, $\hat f$ is itself periodic with period $N/T$: the transform swaps a period for a co-period.) The hidden abelian subgroup $\Delta\mathbb{Z}_N \subseteq \mathbb{Z}_N$ has been made literal — support, not structure. The quantum algorithm samples this support via measurement; the compact representation queries it, because the probe lemma makes $\hat f$ evaluable pointwise. Membership queries are strictly stronger than coset samples, and the difference is exactly determinism.
+When $T \mid N$ this says $\hat f$ is a comb: nonzero exactly on the subgroup $\Delta\mathbb{Z}_N$, $\Delta = N/T$, teeth of height $k\,\hat g(u)$, $k = N/T$, where $\hat g$ is the length-$T$ DFT of the single-period profile. **The peak spacing is the answer.** (Dually, $\hat f$ is itself periodic with period $N/T$: the transform swaps a period for a co-period.) The hidden abelian subgroup $\Delta\mathbb{Z}_N \subseteq \mathbb{Z}_N$ has been made literal — support, not structure. The quantum algorithm samples this support via measurement; the compact representation queries it, because the probe lemma makes $\hat f$ evaluable pointwise.
 
-**3. Finding the peaks — Route A, sample it (BPP, promise-free).** This is Shor's measurement step run on a classical compact state, and the attached code already contains it: `born_sample(dft(f))` draws $s$ from the Born distribution of the spectrum, which places all its mass on the teeth. Each hit is $s = \Delta u$; Shor's own post-processing applies verbatim: with $m = O(\log N)$ samples, $T = N/\gcd(N, s_1, \ldots, s_m)$ w.h.p.; when $T \nmid N$ the teeth smear into Dirichlet kernels and the gcd is replaced by continued fractions on $s/N$. Verify each candidate (below) and retry on failure. This is honest BPP.
+**3. Finding the peaks — sample it (BPP, promise-free).** This is Shor's measurement step run on a classical compact state, and the attached code already contains it: `born_sample(dft(f))` draws $s$ from the Born distribution of the spectrum, which places all its mass on the teeth. Each hit is $s = \Delta u$; Shor's own post-processing applies verbatim: with $m = O(\log N)$ samples, $T = N/\gcd(N, s_1, \ldots, s_m)$ w.h.p.; when $T \nmid N$ the teeth smear into Dirichlet kernels and the gcd is replaced by continued fractions on $s/N$. Verify each candidate (below) and retry on failure. This is honest BPP.
 
-**4. Finding the peaks — Route B, bisect for it (deterministic, under a flatness promise).** The naive instinct — bisect on $|\hat f(s)|$ for the first peak — fails, and it is worth saying why: a comb has exact zeros between teeth; there is no envelope, nothing monotone, unless one windows (and the window function $1[x<N]$ is treewidth-$O(1)$ on bit-level legs but is not a product in CRT coordinates). The correct bisection is on the divisor lattice, not the frequency axis. Factor the moduli — they are ours, and small. For each prime power $q^e \,\|\, N$ and $j \in [0, e]$:
+**4. Verification.** Given candidate $T$: (i) $S^T f = f$ — one in-place roll, one comparison; (ii) minimality — for each prime $q \mid T$, check $S^{T/q} f \neq f$. Verification is promise-free; only peak location carries assumptions, and the retry loop discharges them.
 
-$$C_j \;:=\; \big[\hat f(N/q^j) \text{ is a peak}\big] \;=\; \big[\Delta \mid N/q^j\big] \;=\; \big[q^j \mid T\big],$$
-
-monotone in $j$. Bisect: $O(\log N)$ probes total, each one contraction, yielding $T = \prod_q q^{j^\*}$ — with its factorization handed over for free, which is precisely what the minimality check needs. The forward direction ($\Delta \mid s \Rightarrow \hat f(s) \neq 0$) is where an assumption lives: the tooth at $N/q^j$ has height $k\,\hat g(T/q^j)$ and must not be a vanishing $\hat g$-coefficient. State it as: every tooth carries at least a $1/\mathrm{poly}(N)$ fraction of the spectral $L^2$ mass — the same flatness Shor's analysis demands of the final measurement distribution. Route A needs no such promise; Route B needs no randomness. They are the two classical extremes of querying a hidden subgroup.
-
-**5. Verification.** Given candidate $T$: (i) $S^T f = f$ — one in-place roll, one comparison; (ii) minimality — for each prime $q \mid T$, check $S^{T/q} f \neq f$. Verification is promise-free; only peak location carries assumptions, and Route A's retry loop discharges them.
-
-**Cost.** $O(\log N)$ probes at $O(n\chi^{w+1})$ each, plus poly verification: $\mathrm{poly}(\log N, \chi^w, R) = \mathrm{polylog}(T)$. Compare the black-box lower bound of $\Theta(\sqrt{T})$ queries even with birthday sampling. The entire exponential gap is purchased by the compact representation — which is the next section's exactly.
+**Cost.** $O(\log N)$ samples at one Born-sampling contraction each, plus poly verification: $\mathrm{poly}(\log N, \chi^w, R) = \mathrm{polylog}(T)$. Compare the black-box lower bound of $\Theta(\sqrt{T})$ queries even with birthday sampling. The entire exponential gap is purchased by the compact representation — which is the next section's exactly.
 
 ```python
 def roll(pb: Primebit, d: int) -> Primebit:
@@ -102,23 +96,12 @@ def roll(pb: Primebit, d: int) -> Primebit:
 def is_period(pb: Primebit, d: int) -> bool:         # rank-1 case: roll each coordinate
     return all(np.array_equal(v, np.roll(v, -(d % len(v)))) for v in pb)
 
-def period_by_bisection(pb: Primebit, theta: float) -> int:      # Route B
-    T = 1
-    for p in moduli(pb):
-        for q, e in factorize(p).items():            # moduli are ours and small
-            lo, hi = 0, e                            # largest j with q^j | T; C_j monotone
-            while lo < hi:
-                mid = (lo + hi + 1) // 2
-                if abs(dft_coeff(pb, length(pb) // q**mid))**2 >= theta: lo = mid
-                else: hi = mid - 1
-            T *= q**lo
-    assert is_period(pb, T) and not any(is_period(pb, T // q) for q, _ in factorize(T))
-    return T
-
-def period_by_sampling(pb: Primebit, rng, shots: int = 64) -> int:   # Route A
+def period_by_sampling(pb: Primebit, rng, shots: int = 64) -> int:
     s = born_sample(dft(pb), rng, shots)             # Born mass sits on the teeth
     T = length(pb) // reduce(gcd, s, length(pb))     # Shor's post-processing, verbatim
     # ...verify, check minimality, resample on failure...
+    assert is_period(pb, T) and not any(is_period(pb, T // q) for q, _ in factorize(T))
+    return T
 ```
 
 # Condition
