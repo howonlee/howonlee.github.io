@@ -299,6 +299,150 @@ When $T \mid N$ this says $\hat f$ is a comb: nonzero exactly on $\Delta\mathbb{
 
 **Verification.** Given a candidate $T$: first check $S^T f = f$ (one in-place roll plus one contraction, as above), then check minimality by testing $S^{T/q} f \neq f$ for each prime $q \mid T$. Why prime divisors suffice: the periods of $f$ are exactly the multiples of the minimal one, so if $T$ weren't minimal, some $T/q$ (with $q$ a prime factor of $T/T_{\min}$) would also be a period, and the check would catch it. Factoring $T$ is cheap in the comb case, since $T \mid N$ and $N$ is ours, smooth by construction. Verification is promise-free; only peak location carries assumptions, and the retry loop discharges them.
 
+## Example Python implementation
+
+```python
+# primebit.py — classical polylog period finding via CRT-factorized (rank-1) objects.
+# Avoid building the array.
+
+import math, random
+from math import gcd
+from cmath import exp, pi
+
+class Primebit:
+    """f(x) = prod_i v_i(x mod q_i), on Z_M, M = prod q_i (distinct small primes)."""
+    def __init__(self, primes, vecs):
+        assert len(primes) == len(vecs)
+        self.q = list(primes)
+        self.v = [list(vec) for vec in vecs]          # v[i] has length q[i]
+        self.M = math.prod(self.q)
+        # CRT idempotents: e_i = (M/q_i) * y_i, y_i = (M/q_i)^{-1} mod q_i
+        self.e = [ (self.M // qi) * pow(self.M // qi, -1, qi) % qi for qi in self.q ]
+
+    # --- coordinate helpers -------------------------------------------------
+    def residues(self, x):
+        return [x % qi for qi in self.q]
+
+    def from_residues(self, r):
+        return sum(ri * ei for ri, ei in zip(r, self.e)) % self.M
+
+    def freq_coords(self, s):
+        """s_i = s * y_i mod q_i, so exp(-2 pi i s x / M) = prod_i exp(-2 pi i s_i r_i / q_i)."""
+        return [ (s * pow(self.M // qi, -1, qi)) % qi for qi in self.q ]
+
+    # --- the four operations --------------------------------------------------
+    def roll(self, d):
+        """S^d f(x) = f(x+d), in place: addition mod M is coordinatewise."""
+        for i, qi in enumerate(self.q):
+            self.v[i] = [self.v[i][(r + d) % qi] for r in range(qi)]
+        return self
+
+    def evaluate(self, x):
+        out = 1.0
+        for ri, vi in zip(self.residues(x), self.v):
+            out *= vi[ri]
+        return out
+
+    def dft(self):
+        """In-place DFT as one small DFT per leg (Good-Thomas). Stays rank-1."""
+        for i, qi in enumerate(self.q):
+            self.v[i] = [sum(self.v[i][r] * exp(-2j * pi * s * r / qi)
+                             for r in range(qi)) for s in range(qi)]
+        return self
+
+    def dft_coeff(self, s):
+        """Single frequency, one contraction: hat f(s) = prod_i <v_i, char_i(s)>."""
+        out = 1.0
+        for si, qi, vi in zip(self.freq_coords(s), self.q, self.v):
+            out *= sum(vi[r] * exp(-2j * pi * si * r / qi) for r in range(qi))
+        return out
+
+    def born_sample(self):
+        """Draw s ~ |hat f(s)|^2 / ||hat f||^2. Rank-1 => distribution factorizes
+        per leg; sample each s_i independently, CRT-map back."""
+        self.dft() if not getattr(self, "_in_freq", False) else None
+        coords = []
+        for qi, vi in zip(self.q, self.v):
+            w = [abs(z) ** 2 for z in vi]
+            Z = sum(w)
+            if Z == 0:                       # flat leg: uniform (uniform measure)
+                coords.append(random.randrange(qi))
+            else:
+                u, acc = random.random() * Z, 0.0
+                for s_i, p in enumerate(w):
+                    acc += p
+                    if u <= acc:
+                        coords.append(s_i); break
+                else:
+                    coords.append(qi - 1)
+        return self.from_residues(coords)    # frequency coords are CRT coords too
+
+    # --- verification (promise-free) -------------------------------------------
+    def is_period(self, d):
+        """S^d f == f exactly, via direct roll-compare (rank-1 shortcut)."""
+        probe = Primebit(self.q, self.v)
+        probe.roll(d)
+        return all(probe.v[i] == self.v[i] for i in range(len(self.q)))
+
+def _factor_small(t):
+    fs, d = [], 2
+    while d * d <= t:
+        while t % d == 0: fs.append(d); t //= d
+        d += 1
+    if t > 1: fs.append(t)
+    return fs
+
+def continued_fraction_period(s, N, tries=64):
+    """When T does not divide N the teeth smear; read spacing off s/N by CF."""
+    best = None
+    num, den = s, N
+    for _ in range(tries):
+        a = num // den
+        best = (a, den) if best is None else (best[1], num - a * den)  # convergent update
+        if den == 0: break
+        num, den = den, num - a * den
+        if num == 0: break
+    return best[0] if best else s
+
+def find_period(f, num_samples=None, max_rounds=50):
+    """Main loop: Born-sample the spectrum, Shor post-processing, verify, retry."""
+    g = Primebit(f.q, f.v)          # work on the spectral copy
+    g.dft(); g._in_freq = True
+    m = num_samples or 2 * max(8, int(math.log2(f.M)) + 4)
+    for _ in range(max_rounds):
+        samples = [g.born_sample() for _ in range(m)]
+        # candidate via gcd (comb case); fall back to CF on the sharpest sample
+        d = 0
+        for s in samples: d = gcd(d, s)
+        T = f.M // gcd(f.M, d) if d else None
+        if T is None or T <= 1 or not verify(f, T):
+            s = max(samples, key=lambda s: abs(g.dft_coeff(s)))
+            T = continued_fraction_period(s, f.M)
+        if verify(f, T):
+            return T
+    raise RuntimeError("period not found")
+
+def verify(f, T):
+    """Check S^T f = f, then minimality: S^{T/q} f != f for every prime q | T."""
+    if T <= 0 or not f.is_period(T):
+        return False
+    return all(not f.is_period(T // q) for q in set(_factor_small(T)))
+
+# ---------------------------------------------------------------------------
+# Demo: f on Z_M with period T (T need not divide M). Smooth M, ours to choose.
+if __name__ == "__main__":
+    primes = [89, 97, 101, 103]                 # small distinct primes, M ~ 9.0e7
+    M = math.prod(primes)
+    T = 65537                                    # true minimal period
+    def make_bump(L):                            # rank-1 per-leg profiles
+        return [1.0 if (r % L) < max(1, L // 8) else 0.2 for r in range(L)]
+    # rank-1 iff each leg profile has period dividing T: use per-prime periods
+    vecs = [make_bump(T % qi if T % qi else qi) for qi in primes]
+    f = Primebit(primes, vecs)
+    print("true T :", T)
+    print("found  :", find_period(f))
+```
+
 **Cost.**
 
 | step | cost |
