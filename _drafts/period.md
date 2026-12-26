@@ -4,7 +4,7 @@ Butlerian Note: All the LaTeX and the visualizations were done by LLM. All the w
 
 There is a naivety that people often get caught up in when they see the edifice of quantum computing: "What if we could just do quantum computing for a subset of the overall problem when dealing with problems and just do classical computing for the rest?"
 
-In fact, that is already baked into the notion of quantum computing in the first place. 4000 classical bits of memory is so cheap that it's impossible to actually buy as few as 4000 bits: you are forced to buy 2 GB and then to do the division to find how enormously cheap 4000 bits. Boggles the mind.
+In fact, that is already baked into the notion of quantum computing in the first place. Why? 4000 classical bits of memory is so cheap that it's impossible to actually buy as few as 4000 bits: you are forced to buy 2 GB and then to do the division to find how enormously cheap 4000 bits. Boggles the mind.
 
 4000 quality, entangling, error-corrected, non-adiabatic quantum bits is beyond the current capability of the human race. Perhaps if a world-power nation-state decided to devote 5% of its GDP to it for a decade. Perhaps. So every quantum algorithm of note has its classical section and its quantum core.
 
@@ -48,7 +48,7 @@ $$\operatorname{rank}_\otimes(f) = \min \left\{ R \;:\; F = \sum_{r=1}^{R} \lamb
 
 ## Tensor Contractions
 
-A _tensor contraction_ is a generalization over the dot product, matrix multiplication, and a lot of other such prospective operations over tensors (recall a vector is a tensor, and so is a matrix, etc). The generalization consists of the operation of summing over one or more shared indices of two tensors. In the language of tensor networks, this corresponds to connecting their legs.
+A _tensor contraction_ is a generalization over the dot product, matrix multiplication, and a lot of other such prospective operations over tensors (recall a vector is a tensor, and so is a matrix, etc). The generalization consists of the operation of summing over one or more shared indices of two tensors. In the language of tensor networks (introduced later), this corresponds to connecting their legs.
 
 What does that mean? Take as initial example the dot product of two real vectors. It is a contraction over a single leg of two trivial tensors (the vectors).
 
@@ -84,7 +84,7 @@ Each individual sum costs $O(1)$, there are $n$ legs, and there are $R^2$ pairs 
 
 So that is why we care about the details of the contraction. If we have the tensor contractions done right, we can compute quantities very efficiently. Evaluating a function goes in $O(nR)$, summing over all its inputs costs the _same_, computing an inner product is basically just a contraction and therefore $O(nR^2)$, and computing the squared Euclidean norm, being itself an inner product, is also $O(nR^2)$. These costs assume that the low-rank decompositions are already available.
 
-## Definition: Treewidth
+## Definition: Tensor Network, Treewidth
 
 The functions we care about are generally not rank-one. Therefore, to get that computational benefit, we think of functions built out of small factors which share legs. A tensor network is a _graphical_ (network-based) representation of a factorization of $F$ into small tensors glued along shared legs.
 
