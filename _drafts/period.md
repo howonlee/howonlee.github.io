@@ -1,8 +1,9 @@
 -- todos
 -- little js visualization for each and every latex equation
+-- general grinding
 -- more reading-through of definitions
 
-Butlerian Note: All the LaTeX and the visualizations were done by LLM. All the writing was done by me. I thought up all the ideas manually, also.
+Butlerian Note: All the LaTeX, the tables and the visualizations were done by LLM. All the writing was done by me. I thought up all the ideas manually, also.
 
 # Introduction
 
@@ -134,55 +135,129 @@ Examples.
 | general network, bond $\chi$ | — | $w$ | $O(n\,\chi^{w+1})$ |
 | $n\times n$ grid of couplings | grid | $n$ | no |
 
+#### Generalizing Fast Tensor-Rank Operations with Treewidth
+
+Recall that the reason we could perform operations so efficiently on low-rank tensors was that, after we have the rank index $r$, all the input variables became independent of one another. We could cache intermediate results (exchange sums and products) and do a bunch of small computations instead of one exponentially large one.
+
+But how much independence do we actually need?
+
+It turns out that we can allow quite a lot of dependence between variables, provided that we can avoid having a large frontier.
+
+Suppose we have a function represented by a tensor network,
+
+$$f(x)=\sum_y\prod_a T_a(x_{S_a},y_{B_a})$$
+
+where the $x_i$ are our input legs, the $y_j$ are our bonds, and each $T_a$ acts on some subset of those legs.
+
+Suppose the network has treewidth $w$, with all leg dimensions bounded by $\chi$.
+
+By the elimination characterization of treewidth, there exists an ordering in which we can sum away each variable while keeping at most $w$ other variables involved in that elimination. Each such operation therefore costs $O(\chi^{w+1})$.
+
+For a network with linearly many legs and factors, therefore, a full contraction costs $O(n\chi^{w+1})$
+
+Now recall the operations we cared about.
+
+- _Evaluating a function._ Fix the input legs to their corresponding values and contract the remaining network.
+- _Summing over all inputs._ Treat the input legs as internal bonds and contract the entire network.
+- _Computing an inner product._ Take the two networks, conjugate the first, glue them together along their corresponding input legs, and contract the resulting network.
+- _Computing the squared Euclidean norm._ Do the same thing with two copies of the same network.
+
+All of these are just tensor contractions.
+
+| Operation | CP rank $R$ | General tensor network |
+|---|---|---|
+| $f(x)$ | $O(nR)$ | $O(n\chi^{w+1})$ |
+| $\sum_x f(x)$ | $O(nR)$ | $O(n\chi^{w+1})$ |
+| $\langle f,g\rangle$ | $O(nR^2)$ | $O(n\chi^{w_{f,g}+1})$ |
+| $\|f\|_2^2$ | $O(nR^2)$ | $O(n\chi^{2w+2})$ |
+
+Do not, however, forget for the inner product that $w_{f,g}$ of two networks is the treewidth of the _combined_ network. Two networks of small treewidth can have large treewidth when glued together. For the squared norm, however, we can simply duplicate the internal bonds in every bag of the original tree decomposition, giving us a treewidth of at most $2w+1$.
+
 ---
 
 # The Representation
 
-The Background hands us a language for functions on bits: legs of dimension 2. Our functions live on $\mathbb{Z}_N$. The pipeline below uses three more pieces of vocabulary — the coordinate system, the family of compact objects, and the four primitives — so they are fixed here, before the algorithm. Nothing later uses anything else.
+The previous sections give us a way to talk about functions on bits, or tensors with legs of size 2. But our functions live on $\mathbb{Z}\_M$, the integers mod $M$. (We use $M$ here, since $N$ is reserved for the integer being factored in $a^x \bmod N$. The CRT basis is ours to choose and must not collide with it.)
+
+This section sets up three things we'll need for the algorithm: a coordinate system, the family of compact objects we store our function with, and four operations that work on those objects.
+
+## Chinese Remainder Theorem
+
+Suppose $M = q_1 q_2 \cdots q_n$ is a product of distinct primes. Recall that the Chinese remainder theorem (CRT) tells us that every $x \in \mathbb{Z}_M$ is uniquely determined by its residues modulo each of those primes. That is, the map
+
+$$ \begin{aligned} \mathbb{Z}_M &\longrightarrow \mathbb{Z}_{q_1} \times \cdots \times \mathbb{Z}_{q_n}\\ x &\longmapsto (x \bmod q_1,\ldots,x \bmod q_n) \end{aligned} $$
+
+is a bijection.
+
+So we can think of any function $f:\mathbb{Z}\_M \to \mathbb{C}$ as a multivariate function of $n$ independent coordinates, one for each residue.
+
+But that is just an order-$n$ tensor, with one leg per prime. The only difference from the previous sections is that each leg now has dimension $q_i$ instead of $2$.
 
 ### The coordinate system: CRT coordinates
 
-We get to choose the domain. We choose $N = p_1 p_2 \cdots p_n$, a product of distinct primes, each small, all known. The moduli are ours — chosen, known, and small.
+Since we get to choose the domain, we choose $M = q_1 q_2 \cdots q_n$ to be a product of distinct primes that are all small, known, and picked by us. (In particular, $M$ is independent of $N$, the target of the factorization.)
 
-The Chinese remainder theorem says the map $x \mapsto (x \bmod p\_1, \ldots, x \bmod p\_n)$ is a bijection between $\mathbb{Z}\_N$ and the product $\mathbb{Z}\_{p\_1} \times \cdots \times \mathbb{Z}\_{p\_n}$. So a function $f: \mathbb{Z}\_N \to \mathbb{C}$ is exactly an order-$n$ tensor with legs of dimensions $p\_1, \ldots, p\_n$ — the Background construction verbatim, with leg dimension $p\_i$ in place of 2. The coordinates of a point $x$ are its residues; the CRT identifies the tuple with $x$.
+Two observations.
 
-Two facts about these coordinates do all the work later, so they are stated here and proved here.
+_1. Addition is coordinatewise._ $(x + d) \bmod q_i = ((x \bmod q_i) + d) \bmod q_i$. In other words, to add $d$ to $x$, just add $d$ to each residue separately. This is why shifts will act "in place" later.
 
-**Addition is coordinatewise.** $(x + d) \bmod p_i = ((x \bmod p_i) + d) \bmod p_i$. That is all. It is the reason shifts will act in place.
+_2. Fourier basis functions split into a product per leg._ For $s \in \mathbb{Z}_M$, let $y_i = (M/q_i)^{-1} \bmod q_i$ and $s_i = s\,y_i \bmod q_i$. Then
 
-**Characters factor per leg.** For $s \in \mathbb{Z}_N$, let $y_i = (N/p_i)^{-1} \bmod p_i$ and $s_i = s\,y_i \bmod p_i$. Then
+$$e^{-2\pi i s x / M} \;=\; \prod_{i=1}^n e^{-2\pi i s_i r_i / q_i}, \qquad r_i = x \bmod q_i.$$
 
-$$e^{-2\pi i s x / N} \;=\; \prod_{i=1}^n e^{-2\pi i s_i r_i / p_i}, \qquad r_i = x \bmod p_i.$$
+*Proof:* the CRT reconstruction says $x \equiv \sum_i r_i e_i \pmod M$, where $e_i = (M/q_i)\,y_i$ is $1 \bmod q_i$ and $0 \bmod q_j$ for $j \neq i$. So $sx \equiv \sum_i s e_i r_i \pmod M$, and
 
-*Proof:* the CRT reconstruction says $x \equiv \sum_i r_i e_i \pmod N$, where $e_i = (N/p_i)\,y_i$ is $1 \bmod p_i$ and $0 \bmod p_j$ for $j \neq i$. So $sx \equiv \sum_i s e_i r_i \pmod N$, and
+$$e^{-2\pi i s x/M} = \prod_i e^{-2\pi i s e_i r_i / M} = \prod_i e^{-2\pi i s y_i r_i / q_i},$$
 
-$$e^{-2\pi i s x/N} = \prod_i e^{-2\pi i s e_i r_i / N} = \prod_i e^{-2\pi i s y_i r_i / p_i},$$
+using the identity $e_i/M = y_i/q_i$. $\blacksquare$
 
-the last step being the exact rational identity $e_i/N = y_i/p_i$. $\blacksquare$ (This is the Good–Thomas trick: the length-$N$ DFT is $n$ independent small DFTs, one per leg.) Note that $s \mapsto (s_1, \ldots, s_n)$ is itself a bijection $\mathbb{Z}_N \to \prod_i \mathbb{Z}_{p_i}$ — the frequency side has CRT coordinates too.
+(This is basically just the trick to Good–Thomas FFT: one big DFT of length $M$ becomes $n$ small independent DFTs, one per leg.) Also note that $s \mapsto (s_1, \ldots, s_n)$ is itself a bijection — so frequencies have CRT coordinates too.
 
-**Storage**, so the word "compact" means something. The dense array has $N$ entries. A rank-1 object has $\sum_i p_i$ entries. With $n = 9$ primes near 100, $N \approx 10^{18}$: the dense array has a quintillion entries; the rank-1 object has nine hundred. That ratio is the entire subject of this paper.
+#### How compact is this thing.
 
-### The family
+The dense array of $f$ has $M$ entries. A rank-1 object has only $\sum_i q_i$ entries. With $n = 9$ primes near 100, $M \approx 10^{18}$, so $10^{18}$ versus less than 900.
 
-The compact object is a CRT-factorized representation of $f$. The family has two members:
+### The data structures
 
-- **primebit** — the rank-1 leaf of the family: a CP rank-1 tensor in the sense just defined, $f(x) = \prod_i v_i(x \bmod p_i)$, with one coordinate vector $v_i$ of length $p_i$ per modulus. Fully separable in residues.
-- **tree network** — the general case: the same tensor carried as a network over the CRT coordinates — small factors on a few residue legs each, glued along bonds of dimension $\chi$, with treewidth $w$ — both bounded. Storage is $\sum_{\text{factors}} (\text{product of that factor's leg dimensions}) \le O(n)\cdot \chi^{w+1}\cdot \max_i p_i$, i.e. $\operatorname{polylog}(N)$ whenever the parameters are.
+The compact representation of $f$ is CRT-factorized. There are two data structures:
 
-primebit is the $w = 0$ leaf of the same family; the CP decompositions of the Background sit at $w = 1$ with $\chi = R$. (A bare CP sum of rank $R > 1$ is the awkward middle case — see the note in The Scope of the Claim.)
+- **primebit** — the simplest case. a rank-1 tensor, $f(x) = \prod_i v_i(x \bmod q_i)$, with one coordinate vector $v_i$ of length $q_i$ per prime. The function fully separates into a product over residues.
+- **tree network** — the general case: the same tensor stored as a tensor network over the CRT coordinates — small factors each touching a few residue legs, glued along bonds of dimension $\chi$, with treewidth $w$. Storage is $\operatorname{polylog}(M)$ as long as $\chi$ and $w$ are bounded.
 
-### The four primitives
+A primebit is just the $w = 0$ case of a tree network, and the CP decompositions from the Background sit at $w = 1$ with $\chi = R$.
 
-Four primitives come with the representation. Each acts **in place** on the compact object: the output is again a member of the same family, with the same bond dimensions and the same treewidth, and none of them ever materializes the $N$-element array.
+### The operations on the data structures
 
-- **`roll(d)`** — the shift $S^d f(x) = f(x+d)$. Addition is coordinatewise, so rolling is rolling: for a primebit, each vector is rolled, $v_i \leftarrow v_i(\,\cdot + d \bmod p_i)$, at $O(\sum p_i)$; for a network, each factor's $r_i$-axis is twisted by the same fixed permutation, at cost $O(\text{stored entries})$, with $\chi$ and $w$ untouched.
-- **`dft`** — the DFT, in place, as per-leg small DFTs (Good–Thomas, by the character lemma). Each leg's data is replaced by its length-$p_i$ DFT: $O(\sum_i p_i^2)$ for a primebit — naive is fine, the $p_i$ are small — and for a network each factor's legs are transformed likewise. Bonds untouched, treewidth unchanged.
-- **`dft_coeff(s)`** — a single frequency as one contraction: the probe. For a primebit the character lemma turns the defining sum into a product of per-leg inner products,
-$$\hat f(s) = \prod\_i \langle v\_i, \mathrm{char}\_i(s)\rangle, \qquad \mathrm{char}\_i(s)[r] = e^{-2\pi i s\_i r/p\_i},$$
-at $O(\sum p_i)$; for a network, contract the $n$ character factors in as one-leg guests, $O(n\,\chi^{w+1})$. This probe lemma is the whole engine: it makes $\hat f$ evaluable pointwise without ever forming it.
-- **`born_sample`** — a draw from the Born distribution of the spectrum: $s$ with probability $|\hat f(s)|^2 / \|\hat f\|^2$. For a primebit this is direct, because the distribution factorizes per leg: $|\hat f(s)|^2 = \prod_i |\hat v_i(s_i)|^2$ — sample each $s_i$ independently from $|\hat v_i|^2$ and map back through CRT. For a tree network, sample the legs one at a time, clamping each answer into the network and contracting to get the next conditional — a sweep of contractions with the same $\chi^{w+1}$ shape. (A bare CP sum, Born-sampled naively as a sum of rank-one terms, mixes cross-terms $\lambda_r \overline{\lambda_s}$ and would need rejection or squaring-up; the network primitives exist precisely to route around that.)
+Both data structures support four operations. Each one acts **in place**: the underlying data structure retains the same $\chi$ and $w$, and none of the operations ever builds the $M$-element array.
 
----
+- **`roll(d)`** — the shift $S^d f(x) = f(x+d)$. Since addition is coordinatewise, this just rolls each vector: $v_i \leftarrow v_i(\,\cdot + d \bmod q_i)$, at cost $O(\sum q_i)$ for a primebit, or a fixed permutation of each factor's axes for a network. Nothing else changes.
+
+- **`dft`** — the DFT, in place, as one small DFT per leg (Good–Thomas, by the character lemma above). Cost $O(\sum_i q_i^2)$ for a primebit — the naive method is fine since $q_i$ are small. Bonds and treewidth untouched.
+
+- **`dft_coeff(s)`** — evaluate a single frequency $\hat f(s)$ as one contraction. For a primebit, the character lemma turns the sum into a product of per-leg inner products:
+
+  $$
+  \hat f(s) = \prod_i \langle v_i, \mathrm{char}_i(s)\rangle,
+  \qquad
+  \mathrm{char}_i(s)[r] = e^{-2\pi i s_i r/q_i},
+  $$
+
+  at $O(\sum q_i)$; for a network, contract the $n$ character factors in as one-leg guests, $O(n\,\chi^{w+1})$. This is the engine of the whole method: it lets us evaluate $\hat f$ at any point without ever forming the full spectrum.
+
+- **`born_sample`** — draw $s$ with probability
+
+  $$
+  P(s) = \frac{\lvert \hat{f}(s) \rvert^2}{\lVert \hat{f} \rVert^2}.
+  $$
+
+  For a primebit this is easy, because the distribution factorizes:
+
+  $$
+  \lvert \hat{f}(s) \rvert^2
+  = \prod_i \lvert \hat{v}_i(s_i) \rvert^2.
+  $$
+
+  Just sample each $s_i$ independently and map back through CRT. For a tree network, sample the legs one at a time, fixing each answer into the network and contracting to get the next conditional, same $\chi^{w+1}$ cost.
 
 # The Scope of the Claim
 
@@ -198,7 +273,7 @@ at $O(\sum p_i)$; for a network, contract the $n$ character factors in as one-le
 
 # Algorithm
 
-Everything below consumes the compact representation as its input and touches the $N$-element array zero times. Why the representation is demanded with both $R = \operatorname{polylog}$ and bounded $w$ was settled under Definition: Treewidth — CP rank alone does not capture all efficient contraction structures, and contraction costs $O(n\cdot\chi^{w+1})$. Three facts do the work; a fourth checks it. All are already visible in the primebit code.
+Everything below consumes the compact representation as its input and touches the $N$-element array zero times. Why the representation is demanded with both $R = \operatorname{polylog}$ and bounded $w$ was settled under Definition: Treewidth — CP rank alone does not capture all efficient contraction structures, and contraction costs $O(n\cdot\chi^{w+1})$.
 
 **The pipeline in one breath:** (1) hold `f` as a compact CRT-factorized object (primebit = rank-1 leaf of the family; tree network = general case); (2) the shift operator and the DFT both act *in place* on this family (per-coordinate rolls, per-leg small DFTs — Good–Thomas, the `dft` primitive); (3) the DFT diagonalizes shifts, which yields a promise-free identity: minimal period T = N / gcd(N, supp f̂); (4) the support of f̂ is literally the hidden subgroup Δ·Z/N with Δ = N/T — the quantum algorithm *samples* it (measurement), the white-box representation lets you *query* it (one contraction per frequency); (5) recover Δ, verify.
 
