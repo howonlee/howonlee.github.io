@@ -16,7 +16,7 @@ So what is the core, ineluctable thing that needs to be done by a quantum system
 
 There is a sort of sleight of hand when folks prove the separation between $BPP$ and $BQP$ where the definition of the computation needed to make the separation depends upon the computation itself being a black box. But the grand *thing* we care about computing the period of in $BQP$ with Shor's algorithm is modular exponentiation, which is very white-box. Ordinary folks implement modular exponentiation all the time. Montgomery's algorithm shows that even the fine details of the implementation matter in practical cases, even.
 
-We present a general $polylog(T)$ algorithm in $BPP$ for period finding for white-box functions with low tensor rank and treewidth by a definition we will give. We conjecture but do not prove that modular exponentiation can be represented in low tensor rank and treewidth.
+We present a general $polylog(T)$ algorithm in $BPP$ for period finding for white-box functions with treewidth by a definition we will give. We conjecture but do not prove that modular exponentiation can be represented in treewidth.
 
 # Background and Definitions
 
@@ -116,7 +116,7 @@ The _treewidth_ of $G$ is the size of the largest frontier that cannot be avoide
 
 $$\operatorname{tw}(G) = \min_{\text{tree decompositions } \mathcal{T}} \max_{\text{bags } B \in \mathcal{T}} \big(|B| - 1\big),$$
 
-where a _tree decomposition_ covers $G$ with _bags__ (sets of vertices) arranged in a tree, subject to three rules:
+where a _tree decomposition_ covers $G$ with _bags_ (sets of vertices) arranged in a tree, subject to three rules:
 
 1. every vertex is in some bag.
 2. every edge sits inside some bag, meaning that the legs of any factor are alive together at some moment (otherwise, the factor could not be applied)
@@ -261,12 +261,12 @@ def period_by_sampling(pb: Primebit, rng, shots: int = 64) -> int:
 
 I said that the $BPP$–$BQP$ separation is a sort of sleight of hand upon the reader because it requires that things which are white-box in reality are black-box. This presented method is itself kind of a sleight of hand upon us, but only one of thinking, not of physics.
 
-Computing a minimal tensor rank decomposition is itself a vicious problem. It is NP-hard in general, and the rank function is not even continuous. It exhibits border-rank phenomena where
+Computing the treewidth of a graph is itself a vicious problem. It is NP-hard in general, and the treewidth of a tensor network is not even an intrinsic property of the function it represents. Two tensor networks $\mathcal{N}_1$ and $\mathcal{N}_2$ computing precisely the same function $F$ may have radically different treewidths,
 
-$$\operatorname{rank}_\otimes(F) > \liminf_{\epsilon \to 0} \operatorname{rank}_\otimes(F + \epsilon G)$$
+$$
+\operatorname{tw}(\mathcal{N}_1) \ll \operatorname{tw}(\mathcal{N}_2).
+$$
 
-So finding the period of a specific $f$ depends extremely hard on what representation we can get for it, not merely on what representation exists in principle. This is why our main result is stated conditionally, and why the conjecture that modular exponentiation
+So finding the period of a specific $f$ depends extremely hard on what representation we can get for it, and what tree decomposition we can actually construct, not merely on what representation exists in principle.
 
-$$f(x) = a^x \bmod N$$
-
-admits a low-rank, low-treewidth tensor representation is stated as a conjecture rather than a theorem. Our algorithm would then immediately yield a classical $\mathrm{polylog}(T)$ factoring-era period finder for it.
+This is why our main result is stated conditionally, and why the existence of efficiently constructible low-treewidth tensor representations for modular exponentation is conjecture.
