@@ -112,11 +112,11 @@ The frontier costs memory. Each bond takes $\chi$ values. Because we still need 
 
 ## Definition: Treewidth
 
-The _treewidth_ of $G$ is the size of the largest frontier that cannot be avoided when flattening $G$ down to a tree, minus one:
+The _treewidth_ of $G$ measures how close its connectivity is to that of a tree. For us, it measures the size of the largest frontier that cannot be avoided when flattening $G$ down to a tree, minus one.
 
 $$\operatorname{tw}(G) = \min_{\text{tree decompositions } \mathcal{T}} \max_{\text{bags } B \in \mathcal{T}} \big(|B| - 1\big),$$
 
-where a _tree decomposition_ covers $G$ with _bags_ (sets of vertices) arranged in a tree, subject to three rules:
+A _tree decomposition_ covers $G$ with _bags_ (sets of vertices) arranged in a tree, subject to three rules:
 
 1. every vertex is in some bag.
 2. every edge sits inside some bag, meaning that the legs of any factor are alive together at some moment (otherwise, the factor could not be applied)
@@ -133,17 +133,6 @@ Examples.
 | chain of factors, bond $\chi$ | chain of triangles | $2$ | $O(n\,\chi^{w+1}) = O(n\chi^3)$ |
 | general network, bond $\chi$ | — | $w$ | $O(n\,\chi^{w+1})$ |
 | $n\times n$ grid of couplings | grid | $n$ | no |
-
-#### What does treewidth mean for us?
-
-The same peeling argument as before, with the frontier taking over the role $R$ played. Eliminate legs one at a time: pick a live leg, multiply together every factor still touching it, sum over it, and replace those factors with the product (whose remaining legs — the eliminated leg's neighbors — become all-to-all connected). If the frontier never exceeds $w+1$ legs:
-
-- each step holds at most $w+1$ legs and costs at most the product of their dimensions — at most $\chi^{w+1}$, with the small input-leg dimensions swallowed into $\chi$;
-- there are $n$ steps.
-
-Total: $O(n \cdot \chi^{w+1})$ — the general shape behind every row of the table. Check the rows against it: rank-1 has no bonds and an empty frontier, $O(n)$; the CP hub keeps one bond of dimension $R$ alive the whole time, and pairing two such functions (an inner product) keeps two, giving $R^{w+1} = R^2$ — the $O(nR^2)$ of the previous section again; the chain holds two bonds and one input leg, $w+1 = 3$.
-
-And the moral, which is why the algorithm below demands *both* parameters: **CP rank alone does not capture all efficient contraction structures.** A function can be a nightmare as a CP sum ($R$ astronomical) and a pleasure as a chain ($\chi$ small, $w = 2$). The rank story does not know this. The treewidth story is the one that does.
 
 ---
 
