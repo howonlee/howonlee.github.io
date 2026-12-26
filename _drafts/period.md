@@ -259,16 +259,6 @@ Both data structures support four operations. Each one acts **in place**: the un
 
   Just sample each $s_i$ independently and map back through CRT. For a tree network, sample the legs one at a time, fixing each answer into the network and contracting to get the next conditional, same $\chi^{w+1}$ cost.
 
-# The Scope of the Claim
-
-**The claim.** Conditional on the supplied representation — $f$ given as the compact object above, primebit or tree network, with $R = \operatorname{polylog}$ and $\chi, w$ bounded — the minimal period $T$ of a periodic $f$ is computable with high probability in $\mathrm{poly}(\log N, \chi, w, R)$ time — which is $\mathrm{polylog}(T)$ in the regime where $T$ is comparable to $N$ — while touching the $N$-element array zero times. The method is Shor's measurement step run on the compact classical state: Born-sampling the spectrum and applying Shor's own post-processing. It is BPP proper and promise-free, needing no assumption beyond periodicity. **Verification** is promise-free as well. (The cost claim is stated for tree networks, whose `born_sample` carries the bookkeeping through the bonds; Born-sampling a bare CP sum naively carries cross-terms and would need rejection or squaring-up; the rank-1 case is direct, because its Born distribution factorizes per leg.)
-
-**What is assumed.** Only that the compact object is *supplied*. Nothing in the claim produces it. Where the object came from, whether it can be had for the functions we care about — that is the conjecture below, and it is separate.
-
-**What is delivered.** $T$, the minimal period: found by sampling, checked by verification, with a retry loop. No promise like $T \mid N$ is required — when the teeth smear, continued fractions take over — and no quantum anything is involved.
-
-**What is conjectured — and separate from all of the above.** Whether modular exponentiation, $f(x) = a^x \bmod N$, admits such a representation over a coordinate system we can *name* without already knowing $T$ — bits, or the CRT coordinates of the known $N$. Over $\mathbb{Z}/T$ itself a rank-1 representation does exist, but producing it requires knowing $T$: you cannot even say how long the coordinate vector is. The circularity there is total. The conjecture concerns a nameable coordinate system, and it is a conjecture, not a theorem.
-
 ---
 
 # Algorithm
@@ -300,6 +290,9 @@ When $T \mid N$ this says $\hat f$ is a comb: nonzero exactly on $\Delta\mathbb{
 **Verification.** Given a candidate $T$: first check $S^T f = f$ (one in-place roll plus one contraction, as above), then check minimality by testing $S^{T/q} f \neq f$ for each prime $q \mid T$. Why prime divisors suffice: the periods of $f$ are exactly the multiples of the minimal one, so if $T$ weren't minimal, some $T/q$ (with $q$ a prime factor of $T/T_{\min}$) would also be a period, and the check would catch it. Factoring $T$ is cheap in the comb case, since $T \mid N$ and $N$ is ours, smooth by construction. Verification is promise-free; only peak location carries assumptions, and the retry loop discharges them.
 
 ## Example Python implementation
+
+<details markdown="1">
+<summary>Click for example Python implementation</summary>
 
 ```python
 # primebit.py — classical polylog period finding via CRT-factorized (rank-1) objects.
@@ -442,6 +435,8 @@ if __name__ == "__main__":
     print("true T :", T)
     print("found  :", find_period(f))
 ```
+
+</details>
 
 **Cost.**
 
