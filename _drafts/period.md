@@ -112,11 +112,11 @@ The frontier costs memory. Each bond takes $\chi$ values. Because we still need 
 
 ## Definition: Treewidth
 
-The **treewidth** of $G$ is the size of the largest frontier that cannot be avoided when flattening $G$ down to a tree, minus one:
+The _treewidth_ of $G$ is the size of the largest frontier that cannot be avoided when flattening $G$ down to a tree, minus one:
 
 $$\operatorname{tw}(G) = \min_{\text{tree decompositions } \mathcal{T}} \max_{\text{bags } B \in \mathcal{T}} \big(|B| - 1\big),$$
 
-where a **tree decomposition** covers $G$ with **bags** (sets of vertices) arranged in a tree, subject to three rules:
+where a _tree decomposition_ covers $G$ with _bags__ (sets of vertices) arranged in a tree, subject to three rules:
 
 1. every vertex is in some bag.
 2. every edge sits inside some bag, meaning that the legs of any factor are alive together at some moment (otherwise, the factor could not be applied)
