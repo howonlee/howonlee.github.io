@@ -1,3 +1,7 @@
+-- todos
+-- little js visualization for each and every latex equation
+-- more reading-through of definitions
+
 Butlerian Note: All the LaTeX and the visualizations were done by LLM. All the writing was done by me. I thought up all the ideas manually, also.
 
 # Introduction
@@ -18,7 +22,7 @@ We present a general $polylog(T)$ algorithm in $BPP$ for period finding for whit
 
 ## Definition: Tensor Rank
 
-What we mean by tensor rank is the following.
+There are many notions of a tensor rank. What we mean by tensor rank is the following (often called CP rank).
 
 Consider any discrete multivariate function $f: \{0, 1\}^n \to \mathbb{C}$. You can rewrite it to be an order-n tensor $F \in \mathbb{C}^{2 \times 2 \times \cdots \times 2}$, by taking each input variable and assigning it a tensor index of its own:
 
@@ -84,34 +88,43 @@ Each individual sum costs $O(1)$, there are $n$ legs, and there are $R^2$ pairs 
 
 So that is why we care about the details of the contraction. If we have the tensor contractions done right, we can compute quantities very efficiently. Evaluating a function goes in $O(nR)$, summing over all its inputs costs the _same_, computing an inner product is basically just a contraction and therefore $O(nR^2)$, and computing the squared Euclidean norm, being itself an inner product, is also $O(nR^2)$. These costs assume that the low-rank decompositions are already available.
 
-## Definition: Tensor Network, Treewidth
+## Definition: Tensor Network
 
-The functions we care about are generally not rank-one. Therefore, to get that computational benefit, we think of functions built out of small factors which share legs. A tensor network is a _graphical_ (network-based) representation of a factorization of $F$ into small tensors glued along shared legs.
+The functions we care about are generally not rank-one. Therefore, to get that computational benefit, we think of functions built out of small factors which _share_ legs. A tensor network is a _graphical_ (network-based) representation of a factorization of $F$ into small tensors glued along shared legs.
 
 Some important tensor networks:
 
-- the _chain_: $f(x_1,\ldots,x_n) = g_1(x_1,x_2)\, g_2(x_2,x_3)\cdots g_{n-1}(x_{n-1},x_n)$, each factor touching two neighboring legs;
-- the _hub_: $f(x_1,\ldots,x_n) = \sum_y g_1(x_1,y)\cdots g_n(x_n,y)$, one shared leg running through every factor.
+- the _chain_: $f(x_1,\ldots,x_n) = g_1(x_1,x_2)\, g_2(x_2,x_3)\cdots g_{n-1}(x_{n-1},x_n)$. That is, each factor touches the two neighboring legs.
+- the _hub_: $f(x_1,\ldots,x_n) = \sum_y g_1(x_1,y)\cdots g_n(x_n,y)$, where one leg is shared for every factor.
 
-A leg that is shared — summed over, neither an input nor an output — is called a **bond**, and the number of values a bond takes is its **bond dimension**, written $\chi$. Input legs keep their own dimensions ($2$ for bits, $p_i$ for the residues of the next section).
+A leg that is _shared_ among factors is called a _bond_. The number of values a bond takes is its _bond dimension_, written $\chi$. Input legs keep their own dimensions ($2$ for bits, $p_i$ for the residues of the next section).
 
-Given such a factorization, build a graph $G(f)$: one vertex per leg; for every factor, join all the legs that factor touches into a little clique. The chain is a chain of triangles; the hub is a star.
+Given such a factorization, the tensor network is the graph $G(f)$ constructed such:
 
-Now, to compute anything at all with $f$ — a value, a sum, a contraction — the factors must be combined, and combined in *some order*. At any moment of that order, some legs are finished (summed away, dead) and some are still wanted by factors not yet absorbed. The still-wanted ones are the **frontier**. The frontier is not free: you are holding an intermediate tensor with one leg per frontier member, and its number of entries is the product of those legs' dimensions. A schedule that lets the frontier grow to $k$ legs of dimension $\chi$ is holding $\chi^k$ numbers. The only question that matters is: what is the smallest peak frontier any schedule can get away with?
+- One vertex per leg
+- For every factor, join all the legs that factor touches into a little clique.
 
-**Definition.** The **treewidth** of $G$ is the size of the largest frontier that cannot be avoided when flattening $G$ down to a tree, minus one:
+So the chain is a chain of triangles, and the hub is a star.
+
+Now, to compute the things we want to compute with $f$, the factors must be combined in an _ordering_. Inside of the actual computation, some legs are summed away and dead and some are still wanted by factors which are not yet absorbed. The still-wanted legs are the _frontier_.
+
+The frontier costs memory. Each bond takes $\chi$ values. Because we still need each member of the frontier, we cannot reduce our intermediate results to a single number. We need to remember a result for every possible value of that member. For a larger frontier size of $m$, and each bond dimension bounded $\chi$, the intermediate tensor that needs to be stored is $O(\chi^m)$.
+
+## Definition: Treewidth
+
+The **treewidth** of $G$ is the size of the largest frontier that cannot be avoided when flattening $G$ down to a tree, minus one:
 
 $$\operatorname{tw}(G) = \min_{\text{tree decompositions } \mathcal{T}} \max_{\text{bags } B \in \mathcal{T}} \big(|B| - 1\big),$$
 
-where a **tree decomposition** covers $G$ with **bags** (sets of vertices) arranged in a tree, subject to three rules, each with a plain meaning:
+where a **tree decomposition** covers $G$ with **bags** (sets of vertices) arranged in a tree, subject to three rules:
 
-1. every vertex is in some bag — no leg gets dropped;
-2. every edge sits inside some bag — the legs of any factor are alive together at some moment, or the factor could never be applied;
-3. for every vertex, the bags containing it form a connected subtree — a leg, once born, stays alive continuously until it dies; it cannot vanish and come back.
+1. every vertex is in some bag.
+2. every edge sits inside some bag, meaning that the legs of any factor are alive together at some moment (otherwise, the factor could not be applied)
+3. for every vertex, the bags containing it form a connected subtree. that is, a leg stays alive until it dies: it can't come back after death.
 
-The bridge between the two halves of the definition is: **the bags are the frontiers.** Run any contraction schedule and write down, at each moment, the set of legs being held; those sets, in schedule order, form a tree decomposition — and conversely, any tree decomposition hands you a schedule whose frontier never exceeds a bag. The minus one is bookkeeping: it makes a single isolated leg have treewidth $0$ and a chain of pairs have treewidth $1$. (The same number is called the *induced width* in the variable-elimination literature, where it governs database joins and probabilistic inference — an old friend under many names.)
+Given the three rules, the bags correspond exactly to the frontiers. The -1 is for making a trivial tensor matrix of a single leg have treewidth 0.
 
-Examples, in ascending order of pain:
+Examples.
 
 | structure | graph $G(f)$ | treewidth | contraction cost |
 |---|---|---|---|
@@ -119,7 +132,7 @@ Examples, in ascending order of pain:
 | CP rank $R$ (the decomposition above) | star: hub leg joined to every input leg | $1$ | $O(nR^2)$ |
 | chain of factors, bond $\chi$ | chain of triangles | $2$ | $O(n\,\chi^{w+1}) = O(n\chi^3)$ |
 | general network, bond $\chi$ | — | $w$ | $O(n\,\chi^{w+1})$ |
-| $n\times n$ grid of couplings | grid | $n$ | exponential — hopeless |
+| $n\times n$ grid of couplings | grid | $n$ | no |
 
 #### What does treewidth mean for us?
 
@@ -142,7 +155,7 @@ The Background hands us a language for functions on bits: legs of dimension 2. O
 
 We get to choose the domain. We choose $N = p_1 p_2 \cdots p_n$, a product of distinct primes, each small, all known. The moduli are ours — chosen, known, and small.
 
-The Chinese remainder theorem says the map $x \mapsto (x \bmod p_1, \ldots, x \bmod p_n)$ is a bijection between $\mathbb{Z}_N$ and the product $\mathbb{Z}_{p_1} \times \cdots \times \mathbb{Z}_{p_n}$. So a function $f: \mathbb{Z}_N \to \mathbb{C}$ is exactly an order-$n$ tensor with legs of dimensions $p_1, \ldots, p_n$ — the Background construction verbatim, with leg dimension $p_i$ in place of 2. The coordinates of a point $x$ are its residues; the CRT identifies the tuple with $x$.
+The Chinese remainder theorem says the map $x \mapsto (x \bmod p\_1, \ldots, x \bmod p\_n)$ is a bijection between $\mathbb{Z}\_N$ and the product $\mathbb{Z}\_{p\_1} \times \cdots \times \mathbb{Z}\_{p\_n}$. So a function $f: \mathbb{Z}\_N \to \mathbb{C}$ is exactly an order-$n$ tensor with legs of dimensions $p\_1, \ldots, p\_n$ — the Background construction verbatim, with leg dimension $p\_i$ in place of 2. The coordinates of a point $x$ are its residues; the CRT identifies the tuple with $x$.
 
 Two facts about these coordinates do all the work later, so they are stated here and proved here.
 
@@ -176,7 +189,7 @@ Four primitives come with the representation. Each acts **in place** on the comp
 - **`roll(d)`** — the shift $S^d f(x) = f(x+d)$. Addition is coordinatewise, so rolling is rolling: for a primebit, each vector is rolled, $v_i \leftarrow v_i(\,\cdot + d \bmod p_i)$, at $O(\sum p_i)$; for a network, each factor's $r_i$-axis is twisted by the same fixed permutation, at cost $O(\text{stored entries})$, with $\chi$ and $w$ untouched.
 - **`dft`** — the DFT, in place, as per-leg small DFTs (Good–Thomas, by the character lemma). Each leg's data is replaced by its length-$p_i$ DFT: $O(\sum_i p_i^2)$ for a primebit — naive is fine, the $p_i$ are small — and for a network each factor's legs are transformed likewise. Bonds untouched, treewidth unchanged.
 - **`dft_coeff(s)`** — a single frequency as one contraction: the probe. For a primebit the character lemma turns the defining sum into a product of per-leg inner products,
-$$\hat f(s) = \prod_i \langle v_i, \mathrm{char}_i(s)\rangle, \qquad \mathrm{char}_i(s)[r] = e^{-2\pi i s_i r/p_i},$$
+$$\hat f(s) = \prod\_i \langle v\_i, \mathrm{char}\_i(s)\rangle, \qquad \mathrm{char}\_i(s)[r] = e^{-2\pi i s\_i r/p\_i},$$
 at $O(\sum p_i)$; for a network, contract the $n$ character factors in as one-leg guests, $O(n\,\chi^{w+1})$. This probe lemma is the whole engine: it makes $\hat f$ evaluable pointwise without ever forming it.
 - **`born_sample`** — a draw from the Born distribution of the spectrum: $s$ with probability $|\hat f(s)|^2 / \|\hat f\|^2$. For a primebit this is direct, because the distribution factorizes per leg: $|\hat f(s)|^2 = \prod_i |\hat v_i(s_i)|^2$ — sample each $s_i$ independently from $|\hat v_i|^2$ and map back through CRT. For a tree network, sample the legs one at a time, clamping each answer into the network and contracting to get the next conditional — a sweep of contractions with the same $\chi^{w+1}$ shape. (A bare CP sum, Born-sampled naively as a sum of rank-one terms, mixes cross-terms $\lambda_r \overline{\lambda_s}$ and would need rejection or squaring-up; the network primitives exist precisely to route around that.)
 
