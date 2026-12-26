@@ -54,7 +54,7 @@ What does that mean? Take as initial example the dot product of two real vectors
 
 $$c = \sum_i a_i b_i$$
 
-Matrix multiplication is also a contraction over a single leg, of two rank-2 tensors (the matrices)
+Matrix multiplication is also a contraction over a single leg, of two order-2 tensors (the matrices)
 
 $$C_{ik} = \sum_j A_{ij} B_{jk}$$
 
