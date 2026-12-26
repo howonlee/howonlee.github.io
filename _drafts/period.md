@@ -273,53 +273,43 @@ Both data structures support four operations. Each one acts **in place**: the un
 
 # Algorithm
 
-Everything below consumes the compact representation as its input and touches the $N$-element array zero times. Why the representation is demanded with both $R = \operatorname{polylog}$ and bounded $w$ was settled under Definition: Treewidth — CP rank alone does not capture all efficient contraction structures, and contraction costs $O(n\cdot\chi^{w+1})$.
+Everything below takes the compact representation as input and never builds the $N$-element array. Why we need both $R = \operatorname{polylog}$ and bounded $w$ was already settled back at Definition: Treewidth. CP rank alone doesn't capture every efficient contraction structure; the real cost is $O(n\cdot\chi^{w+1})$.
 
-**The pipeline in one breath:** (1) hold `f` as a compact CRT-factorized object (primebit = rank-1 leaf of the family; tree network = general case); (2) the shift operator and the DFT both act *in place* on this family (per-coordinate rolls, per-leg small DFTs — Good–Thomas, the `dft` primitive); (3) the DFT diagonalizes shifts, which yields a promise-free identity: minimal period T = N / gcd(N, supp f̂); (4) the support of f̂ is literally the hidden subgroup Δ·Z/N with Δ = N/T — the quantum algorithm *samples* it (measurement), the white-box representation lets you *query* it (one contraction per frequency); (5) recover Δ, verify.
+The algorithm is short enough to state up front:
 
-**Fact 1 — two operators act in place.** Both proofs were given when the primitives were defined; what matters here is what they buy. The shift maps the family to itself, so equality-testing $f$ against $S^d f$ is one contraction: by Cauchy–Schwarz, $f = S^d f$ exactly when $\langle f, S^d f\rangle = \|f\|^2$, and the Background table prices both sides at $O(nR^2)$ — or $O(n\,\chi^{w+1})$. (The code compares the rolled vectors directly, which is the rank-1 shortcut for the same test.) Likewise `dft` maps the family to itself, and the probe lemma (`dft_coeff`) makes any single frequency $\hat f(s)$ evaluable at the cost of one contraction. This probe lemma is the whole engine: everything below queries the spectrum pointwise, one frequency at a time, and never forms the $N$-length array.
+1. Store $f$ as a compact CRT-factorized object (a primebit if it's rank-1, a tree network otherwise).
+2. Shifts and the DFT both stay inside this family of objects, and both act in place (per-coordinate rolls; per-leg small DFTs, i.e. Good–Thomas).
+3. The DFT diagonalizes shifts. This gives a clean identity, with no promise needed: the minimal period is $T = N / \gcd(N, \operatorname{supp} \hat f)$.
+4. The support of $\hat f$ is literally the hidden subgroup $\Delta\,\mathbb{Z}/N$ with $\Delta = N/T$. The quantum algorithm can only *sample* that support (measurement); the white-box representation lets us *query* it, one frequency per contraction.
+5. Recover $\Delta$, verify, retry if the check fails.
 
-**Fact 2 — the spectral identity.** The DFT diagonalizes shifts. One change of variables ($y = x + d$):
+**Shifts and DFTs stay in place.** Both proofs were given when the primitives were defined; here we just note what they buy us. The shift maps the family to itself, so testing whether $S^d f = f$ costs one contraction: by Cauchy–Schwarz, $f = S^d f$ exactly when $\langle f, S^d f \rangle = \|f\|^2$, and the Background table prices both sides at $O(nR^2)$, or $O(n\,\chi^{w+1})$ in general. (The code just compares the rolled vectors directly, which is the rank-1 shortcut for the same test.) The DFT also maps the family to itself, and `dft_coeff` evaluates any single frequency $\hat f(s)$ at the cost of one contraction. That probe is the whole engine: everything below asks about the spectrum one frequency at a time and never forms the $N$-length array.
+
+**The spectral identity.** The DFT diagonalizes shifts. With the change of variables $y = x + d$:
 
 $$\widehat{S^d f}\,(s) = \sum_x f(x+d)\,\omega^{sx} = \sum_y f(y)\,\omega^{s(y-d)} = \omega^{-sd}\,\hat f(s), \qquad \omega = e^{-2\pi i/N}.$$
 
-So $S^d f = f$ if and only if $\omega^{sd} = 1$ for every $s$ with $\hat f(s) \neq 0$ — that is, $N \mid ds$ for all $s$ in the support. And $N$ divides every $d\cdot s$ in a set exactly when it divides $d$ times the gcd of the set together with $N$. Hence, with no promise beyond periodicity (here $\gcd(N, \operatorname{supp}\hat f)$ means the gcd of $N$ with every $s$ at which $\hat f(s) \neq 0$):
+So $S^d f = f$ iff $\omega^{sd} = 1$ for every $s$ with $\hat f(s) \neq 0$, i.e. $N \mid ds$ for all $s$ in the support. And $N$ divides every $d\cdot s$ in a set exactly when it divides $d$ times $\gcd(N, \operatorname{supp}\hat f)$ (here that gcd means the gcd of $N$ with every $s$ at which $\hat f(s) \neq 0$). So, with no promise beyond periodicity:
 
-$$S^d f = f \iff \gcd\big(N, \operatorname{supp}\hat f\big) \;\big|\; d, \qquad\text{so the minimal period is}\qquad T \;=\; \frac{N}{\gcd\big(N, \operatorname{supp}\hat f\big)}.$$
+$$S^d f = f \iff \gcd\big(N, \operatorname{supp}\hat f\big) \;\big|\; d, \qquad\text{so}\qquad T \;=\; \frac{N}{\gcd\big(N, \operatorname{supp}\hat f\big)}.$$
 
-When $T \mid N$ this says $\hat f$ is a comb: nonzero exactly on the subgroup $\Delta\mathbb{Z}_N$, $\Delta = N/T$, teeth of height $k\,\hat g(u)$, $k = N/T$, where $\hat g$ is the length-$T$ DFT of the single-period profile. (Derivation: write $x = a + jT$ and sum the geometric series over $j$; it collapses to $N/T$ when $\Delta \mid s$ and to $0$ otherwise.) **The peak spacing is the answer.** (Dually, the *support* of $\hat f$ is periodic with co-period $\Delta = N/T$: the transform swaps a period for a co-period.) The hidden abelian subgroup $\Delta\mathbb{Z}_N \subseteq \mathbb{Z}_N$ has been made literal — support, not structure. The quantum algorithm samples this support via measurement; the compact representation queries it, because the probe lemma makes $\hat f$ evaluable pointwise.
+When $T \mid N$ this says $\hat f$ is a comb: nonzero exactly on $\Delta\mathbb{Z}_N$ with $\Delta = N/T$, teeth of height $k\,\hat g(u)$ where $\hat g$ is the length-$T$ DFT of the single-period profile. (Write $x = a + jT$ and sum the geometric series over $j$; it collapses to $N/T$ when $\Delta \mid s$ and vanishes otherwise.) **The peak spacing is the answer.** Dually, the *support* of $\hat f$ is periodic with co-period $\Delta$: the transform trades a period for a co-period. The hidden abelian subgroup $\Delta\mathbb{Z}_N$ becomes literal here, as a support rather than a structure. The quantum algorithm samples this support by measurement; the compact representation queries it, because the probe lemma makes $\hat f$ evaluable pointwise.
 
-**Fact 3 — finding the peaks (sampling: BPP, promise-free).** This is Shor's measurement step run on a classical compact state, and the attached code already contains it: `born_sample(dft(f))` draws $s$ from the Born distribution of the spectrum, which places all its mass on the teeth. Each hit is $s = \Delta u$; Shor's own post-processing applies verbatim: with $m = O(\log N)$ samples, $T = N/\gcd(N, s_1, \ldots, s_m)$ w.h.p. — the samples are random multiples of $\Delta$, and random multiples share a spurious common factor with a probability that $O(\log N)$ draws drive to zero. When $T \nmid N$ — when the domain is not a multiple of the period — the teeth smear into Dirichlet kernels and the gcd is replaced by continued fractions on $s/N$, which read the spacing off the smeared peaks. Verify each candidate (below) and retry on failure. This is honest BPP.
+**Finding the peaks.** This is Shor's measurement step run on a classical compact state, and the attached code already contains it: `born_sample(dft(f))` draws $s$ from the Born distribution of the spectrum, which puts all its mass on the teeth. Each hit has the form $s = \Delta u$, and Shor's post-processing applies verbatim: with $m = O(\log N)$ samples, $T = N/\gcd(N, s_1, \ldots, s_m)$ w.h.p. The samples are random multiples of $\Delta$, and random multiples share a spurious common factor with probability that $O(\log N)$ draws drive to zero. When $T \nmid N$ the domain isn't a multiple of the period, the teeth smear into Dirichlet kernels, and the gcd is replaced by continued fractions on $s/N$, which read the spacing off the smeared peaks. Verify each candidate (below) and retry on failure. This is honest BPP.
 
-**Fact 4 — verification.** Given a candidate $T$: (i) $S^T f = f$ — one in-place roll, one contraction (Fact 1); (ii) minimality — for each prime $q \mid T$, check $S^{T/q} f \neq f$. Why the prime divisors suffice: the periods of $f$ are exactly the multiples of the minimal one; so if $T$ were not minimal, some $T/q$ (with $q$ a prime factor of $T/T_{\min}$) would also be a period, and the check would catch it. Factoring $T$ is cheap here: in the comb case $T \mid N$ and $N$ is ours — smooth by construction. Verification is promise-free; only peak location carries assumptions, and the retry loop discharges them.
+**Verification.** Given a candidate $T$: first check $S^T f = f$ (one in-place roll plus one contraction, as above), then check minimality by testing $S^{T/q} f \neq f$ for each prime $q \mid T$. Why prime divisors suffice: the periods of $f$ are exactly the multiples of the minimal one, so if $T$ weren't minimal, some $T/q$ (with $q$ a prime factor of $T/T_{\min}$) would also be a period, and the check would catch it. Factoring $T$ is cheap in the comb case, since $T \mid N$ and $N$ is ours, smooth by construction. Verification is promise-free; only peak location carries assumptions, and the retry loop discharges them.
 
 **Cost.**
 
 | step | cost |
 |---|---|
-| hold the object | $\sum p_i$ (primebit) or $O(n)\cdot\chi^{w+1}\cdot\max_i p_i$ (network) — $\operatorname{polylog}(N)$ |
+| hold the object | $\sum p_i$ (primebit) or $O(n)\cdot\chi^{w+1}\cdot\max_i p_i$ (network), i.e. $\operatorname{polylog}(N)$ |
 | one probe (`dft_coeff`) | $O(n\,\chi^{w+1})$; $O(\sum p_i)$ in the rank-1 case |
 | one Born draw | one contraction sweep, same shape |
 | $O(\log N)$ draws + gcd | $O(\log N)$ sweeps |
 | verification | $O(\log N)$ probes + arithmetic |
 
-Total: $O(\log N)$ samples at one Born-sampling sweep each, plus poly verification: $\mathrm{poly}(\log N, \chi^w, R) = \mathrm{polylog}(T)$ — $\log T \le \log N$, and the two are comparable in the regime that matters. Compare the black-box lower bound of $\Theta(\sqrt{T})$ queries even with birthday sampling. The entire exponential gap is purchased by the compact representation — which is the next section's exactly.
-
-```python
-def roll(pb: Primebit, d: int) -> Primebit:
-    """(S^d f)(x) = f(x + d): coordinatewise, since (x+d) mod p_i = (x mod p_i + d) mod p_i."""
-    return [np.roll(v, -(d % len(v))) for v in pb]   # np.roll(v, -d)[r] == v[(r + d) % p]
-
-def is_period(pb: Primebit, d: int) -> bool:         # rank-1 case: roll each coordinate
-    return all(np.array_equal(v, np.roll(v, -(d % len(v)))) for v in pb)
-
-def period_by_sampling(pb: Primebit, rng, shots: int = 64) -> int:
-    s = born_sample(dft(pb), rng, shots)             # Born mass sits on the teeth
-    T = length(pb) // reduce(gcd, s, length(pb))     # Shor's post-processing, verbatim
-    # ...verify, check minimality, resample on failure...
-    assert is_period(pb, T) and not any(is_period(pb, T // q) for q, _ in factorize(T))
-    return T
-```
+In total: $O(\log N)$ samples at one Born-sampling sweep each, plus poly verification, giving $\mathrm{poly}(\log N, \chi^w, R) = \mathrm{polylog}(T)$ (since $\log T \le \log N$, and the two are comparable in the regime that matters). Compare this with the black-box lower bound of $\Theta(\sqrt{T})$ queries even with birthday sampling. The entire exponential gap is purchased by the compact representation, which is exactly what the next section is about.
 
 # Condition
 
