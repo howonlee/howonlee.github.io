@@ -41,9 +41,9 @@ In terms of individual entries in the function, that means that,
 
 $$F_{x_1 x_2 \cdots x_n} = u_{x_1}^{(1)} u_{x_2}^{(2)} \cdots u_{x_n}^{(n)}$$
 
-or that a rank-one tensor corresponds to a _fully separable function_, where the dependence upon inputs variables factorizes into a product of functions of individual bits.
+or that a rank-one tensor corresponds to a _fully separable function_, where the dependence upon input variables factorizes into a product of functions of individual bits.
 
-There are a lot of tensor rank _decompositions_. A tensor rank decomposition (like the CANDECOMP one, or the PARAFAC one, or a lot of other applied math thingies) write any tensor as as a sum of rank-one tensors, $U$ here:
+There are a lot of tensor rank _decompositions_. A tensor rank decomposition (like the CANDECOMP one, or the PARAFAC one, or a lot of other applied math thingies) write any tensor as a sum of rank-one tensors, $U$ here:
 
 $$F_{x_1 \cdots x_n} = \sum_{r=1}^{R} \lambda_r \prod_{i=1}^{n} U^{(i)}_{r,\, x_i},$$
 
@@ -323,4 +323,4 @@ $$
 
 So finding the period of a specific $f$ depends extremely hard on what representation we can get for it, and what tree decomposition we can actually construct, not merely on what representation exists in principle.
 
-This is why our main result is stated conditionally, and why the existence of efficiently constructible low-treewidth tensor representations for modular exponentation is conjecture.
+This is why our main result is stated conditionally, and why the existence of efficiently constructible low-treewidth tensor representations for modular exponentiation is conjecture.
