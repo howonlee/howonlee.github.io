@@ -76,26 +76,7 @@ $$ G_{x_1\cdots x_n} = \sum_{s=1}^R \mu_s \prod_{i=1}^n V^{(i)}_{x_i,s}$$
 
 Substituting these decompositions and exchanging the order of summation gives
 
-$$
-\begin{aligned}
-\sum_x f(x)g(x)
-&= \sum_{r=1}^R \sum_{s=1}^R
-\lambda_r\mu_s
-\sum_{x_1,\ldots,x_n}
-\prod_{i=1}^n
-U^{(i)}_{x_i,r}V^{(i)}_{x_i,s}
-\\[6pt]
-&= \sum_{r=1}^R \sum_{s=1}^R
-\lambda_r\mu_s
-\prod_{i=1}^n
-\underbrace{
-\left(
-\sum_{x_i=0}^1
-U^{(i)}_{x_i,r}V^{(i)}_{x_i,s}
-\right)
-}_{\text{contraction over leg } i}.
-\end{aligned}
-$$
+$$ \begin{aligned} \sum_x f(x)g(x) &= \sum_{r=1}^R \sum_{s=1}^R \lambda_r\mu_s \sum_{x_1,\ldots,x_n} \prod_{i=1}^n U^{(i)}_{x_i,r}V^{(i)}_{x_i,s} \\[6pt] &= \sum_{r=1}^R \sum_{s=1}^R \lambda_r\mu_s \prod_{i=1}^n \underbrace{ \left( \sum_{x_i=0}^1 U^{(i)}_{x_i,r}V^{(i)}_{x_i,s} \right) }_{\text{contraction over leg } i}. \end{aligned} $$
 
 The main thing is that if you have them in a low-rank compressed representation, for each _pair_ of rank-one terms, the sum over _exponentially_ many inputs factorizes into a product of $n$ independent sums over individual bits.
 
