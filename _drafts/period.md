@@ -6,9 +6,7 @@ Wordings remain a little bit shit.
 
 There is a naivety that people often get caught up in when they see the edifice of quantum computing: "What if we could just do quantum computing for a subset of the overall problem when dealing with problems and just do classical computing for the rest?"
 
-This essay takes the classical half of that division seriously, and points it at what turns out to be the core: period finding.
-
-In fact, that is already baked into the notion of quantum computing in the first place. 4000 classical bits of memory is so cheap that it's impossible to actually buy as few as 4000 bits: you are forced to buy 2 GB and then the division to find how enormously cheap 4000 bits boggles the mind. 4000 quality, entangling, error-corrected, non-adiabatic quantum bits is beyond the current capability of the human race. Perhaps if a world-power nation-state decided to devote 5% of its GDP to it for a decade, maybe.
+In fact, that is already baked into the notion of quantum computing in the first place. 4000 classical bits of memory is so cheap that it's impossible to actually buy as few as 4000 bits: you are forced to buy 2 GB and then to do the division to find how enormously cheap 4000 bits boggles the mind. 4000 quality, entangling, error-corrected, non-adiabatic quantum bits is beyond the current capability of the human race. Perhaps if a world-power nation-state decided to devote 5% of its GDP to it for a decade. Perhaps. So every quantum algorithm of note has its classical section and its quantum core.
 
 # The Sleight of Hand
 
@@ -32,11 +30,11 @@ where each $U^{(i)} \in \mathbb{C}^{2 \times R}$ is a factor matrix acting on le
 
 $$\operatorname{rank}_\otimes(f) = \min \left\{ R \;:\; F = \sum_{r=1}^{R} \lambda_r\, U^{(1)}_r \otimes U^{(2)}_r \otimes \cdots \otimes U^{(n)}_r \right\}.$$
 
-The main thing is the scaling with $n$. An arbitrary tensor needs $2^n$ numbers to specify. But a tensor of rank $R$ admits a compact representation with only $O(nR)$ parameters — each factor matrix contributes $2R$ entries per leg. If $R$ grows only polynomially (or even polylogarithmically) in $n$, the whole function fits in classical memory and can be contracted efficiently. In particular, contractions of such a decomposition cost $O(n R^2)$, so a low-rank representation turns an exponentially large object into a computationally tame one.
+The main thing is the scaling with $n$. An arbitrary tensor needs $2^n$ numbers to specify. But a tensor of rank $R$ admits a compact representation with only $O(nR)$ parameters. Each factor matrix contributes $2R$ entries per leg. If $R$ grows only polynomially (or even polylogarithmically) in $n$, the whole function fits in classical memory and can be contracted efficiently. In particular, contractions of such a decomposition cost $O(n R^2)$, so a low-rank representation turns an exponentially large object into a computationally tame one.
 
 # Definition: Treewidth, Contraction Cost
 
-The treewidth is the size of the largest "frontier" you can't avoid when decomposing a graph into a tree, minus one.
+The treewidth is the size of the largest "frontier" that cannot be avoided when decomposing a graph into a tree, minus one.
 
 $$\operatorname{tw}(G) = \min_{\text{tree decompositions } \mathcal{T}} \max_{\text{bags } B \in \mathcal{T}} \big(|B| - 1\big),$$
 
