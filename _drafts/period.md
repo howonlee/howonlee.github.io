@@ -1,12 +1,10 @@
-Wordings remain a little bit shit.
-- line-by-line reading aloud
-- line-by-line brute copying
+Butlerian Note: All the LaTeX was made by LLM. All the writing was done by me.
 
 # Introduction
 
 There is a naivety that people often get caught up in when they see the edifice of quantum computing: "What if we could just do quantum computing for a subset of the overall problem when dealing with problems and just do classical computing for the rest?"
 
-In fact, that is already baked into the notion of quantum computing in the first place. 4000 classical bits of memory is so cheap that it's impossible to actually buy as few as 4000 bits: you are forced to buy 2 GB and then to do the division to find how enormously cheap 4000 bits boggles the mind. 4000 quality, entangling, error-corrected, non-adiabatic quantum bits is beyond the current capability of the human race. Perhaps if a world-power nation-state decided to devote 5% of its GDP to it for a decade. Perhaps. So every quantum algorithm of note has its classical section and its quantum core.
+In fact, that is already baked into the notion of quantum computing in the first place. 4000 classical bits of memory is so cheap that it's impossible to actually buy as few as 4000 bits: you are forced to buy 2 GB and then to do the division to find how enormously cheap 4000 bits. Boggles the mind. 4000 quality, entangling, error-corrected, non-adiabatic quantum bits is beyond the current capability of the human race. Perhaps if a world-power nation-state decided to devote 5% of its GDP to it for a decade. Perhaps. So every quantum algorithm of note has its classical section and its quantum core.
 
 # The Sleight of Hand
 
@@ -16,23 +14,107 @@ There is a sort of sleight of hand when folks prove the separation between $BPP$
 
 We present a general $polylog(T)$ algorithm in $BPP$ for period finding for white-box functions with low tensor rank and treewidth by a definition we will give. We conjecture but do not prove that modular exponentiation can be represented in low tensor rank and treewidth.
 
-# Definition: Tensor Rank
+# Background and Definitions
 
-What we mean by tensor rank is the following. Any multivariate function $f: \{0,1\}^n \to \mathbb{C}$ can be reshaped into a tensor $F \in \mathbb{C}^{2 \times 2 \times \cdots \times 2}$ with $n$ legs, where each leg corresponds to one bit of the input:
+## Definition: Tensor Rank
+
+What we mean by tensor rank is the following.
+
+Consider any discrete multivariate function $f: \{0, 1\}^n \to \mathbb{C}$. You can rewrite it to be an order-n tensor $F \in \mathbb{C}^{2 \times 2 \times \cdots \times 2}$, by taking each input variable and assigning it a tensor index of its own:
 
 $$F_{x_1 x_2 \cdots x_n} = f(x_1, x_2, \ldots, x_n).$$
 
-A tensor rank decomposition (in the sense of the CANDECOMP/PARAFAC decomposition) writes this tensor as a sum of rank-one tensors:
+Call each independent index a _leg_. So this $F$ has $n$ legs, for each input bit $x_i$. Each $x_i$ is either 0 or 1, so each leg has dimension 2. A vector has one leg (the index), a matrix has two (row and column indices), an order-$n$ tensor has $n$. Tensor-network folks draw these as lines extending from a node representing the tensor.
+
+A _rank-one tensor_ is a nonzero tensor that can be written as a tensor _product_ of vectors, one for each leg:
+
+$$F = u^{(1)} \otimes u^{(2)} \otimes \cdots \otimes u^{(n)}$$
+
+where each $u^{(i)} \in \mathbb{C}^2$.
+
+In terms of individual entries in the function, that means that,
+
+$$F_{x_1 x_2 \cdots x_n} = u_{x_1}^{(1)} u_{x_2}^{(2)} \cdots u_{x_n}^{(n)}$$
+
+or that a rank-one tensor corresponds to a _fully separable function_, where the dependence upon inputs variables factorizes into a product of functions of individual bits.
+
+There are a lot of tensor rank _decompositions_. A tensor rank decomposition (like the CANDECOMP one, or the PARAFAC one, or a lot of other applied math thingies) write any tensor as as a sum of rank-one tensors, $U$ here:
 
 $$F_{x_1 \cdots x_n} = \sum_{r=1}^{R} \lambda_r \prod_{i=1}^{n} U^{(i)}_{r,\, x_i},$$
 
-where each $U^{(i)} \in \mathbb{C}^{2 \times R}$ is a factor matrix acting on leg $i$, and the $\lambda_r$ are scalar weights. The **tensor rank** of $f$ is the minimal such $R$:
+where each $U^{(i)} \in \mathbb{C}^{2 \times R}$ is a factor matrix acting on leg $i$, and the $\lambda_r$ are scalar weights. The _tensor rank_ of a function is the minimal $R$ of that function:
 
 $$\operatorname{rank}_\otimes(f) = \min \left\{ R \;:\; F = \sum_{r=1}^{R} \lambda_r\, U^{(1)}_r \otimes U^{(2)}_r \otimes \cdots \otimes U^{(n)}_r \right\}.$$
 
-The main thing is the scaling with $n$. An arbitrary tensor needs $2^n$ numbers to specify. But a tensor of rank $R$ admits a compact representation with only $O(nR)$ parameters. Each factor matrix contributes $2R$ entries per leg. If $R$ grows only polynomially (or even polylogarithmically) in $n$, the whole function fits in classical memory and can be contracted efficiently. In particular, contractions of such a decomposition cost $O(n R^2)$, so a low-rank representation turns an exponentially large object into a computationally tame one.
+## Tensor Contractions
 
-# Definition: Treewidth, Contraction Cost
+A _tensor contraction_ is a generalization over the dot product, matrix multiplication, and a lot of other such prospective operations over tensors (recall a vector is a tensor, and so is a matrix, etc). The generalization consists of the operation of summing over one or more shared indices of two tensors. In the language of tensor networks, this corresponds to connecting their legs.
+
+What does that mean? Take as initial example the dot product of two real vectors. It is a contraction over a single leg of two trivial tensors (the vectors).
+
+$$c = \sum_i a_i b_i$$
+
+Matrix multiplication is also a contraction over a single leg, of two rank-2 tensors (the matrices)
+
+$$C_{ik} = \sum_j A_{ij} B_{jk}$$
+
+In both cases, the contracted index disappears from the result, while the remaining indices become the legs of the resulting tensor.
+
+#### What does contraction mean for us?
+
+Suppose we have two functions $f,g:\{0,1\}^n \to \mathbb{C}$ represented by tensors $F$ and $G$. Contracting all $n$ corresponding legs gives the scalar
+
+$$ \sum_{x_1,\ldots,x_n} F_{x_1\cdots x_n}G_{x_1\cdots x_n} = \sum_{x\in\{0,1\}^n} f(x)g(x)$$
+
+Computing this sum directly requires iterating over all \(2^n\) possible inputs.
+
+However, suppose both tensors admit rank-\(R\) decompositions:
+
+$$ F_{x_1\cdots x_n} = \sum_{r=1}^R \lambda_r \prod_{i=1}^n U^{(i)}_{x_i,r} $$
+
+$$ G_{x_1\cdots x_n} = \sum_{s=1}^R \mu_s \prod_{i=1}^n V^{(i)}_{x_i,s}$$
+
+Substituting these decompositions and exchanging the order of summation gives
+
+$$
+\begin{aligned}
+\sum_x f(x)g(x)
+&= \sum_{r=1}^R \sum_{s=1}^R
+\lambda_r\mu_s
+\sum_{x_1,\ldots,x_n}
+\prod_{i=1}^n
+U^{(i)}_{x_i,r}V^{(i)}_{x_i,s}
+\\[6pt]
+&= \sum_{r=1}^R \sum_{s=1}^R
+\lambda_r\mu_s
+\prod_{i=1}^n
+\underbrace{
+\left(
+\sum_{x_i=0}^1
+U^{(i)}_{x_i,r}V^{(i)}_{x_i,s}
+\right)
+}_{\text{contraction over leg } i}.
+\end{aligned}
+$$
+
+The main thing is that if you have them in a low-rank compressed representation, for each _pair_ of rank-one terms, the sum over _exponentially_ many inputs factorizes into a product of $n$ independent sums over individual bits.
+
+Each individual sum costs $O(1)$, there are $n$ legs, and there are $R^2$ pairs of rank-one terms. The total computational cost is therefore $O(nR^2)$.
+
+### Why we care about that
+
+If we have the tensor contractions done right, we can compute quantities very efficiently.
+
+| Operation | Expression | Cost |
+|---|---|---|
+| Evaluate a function | $f(x)$ | $O(nR)$ |
+| Sum over all inputs | $\sum_x f(x)$ | $O(nR)$ |
+| Compute an inner product | $\sum_x \overline{f(x)}g(x)$ | $O(nR^2)$ |
+| Compute a squared norm | $\sum_x \lvert f(x)\rvert^2$ | $O(nR^2)$ |
+
+These costs assume that the low-rank decompositions are already available.
+
+# Definition: Treewidth
 
 The treewidth is the size of the largest "frontier" that cannot be avoided when decomposing a graph into a tree, minus one.
 
@@ -110,7 +192,7 @@ I said that the $BPP$–$BQP$ separation is a sort of sleight of hand upon the r
 
 Computing a minimal tensor rank decomposition is itself a vicious problem. It is NP-hard in general, and the rank function is not even continuous. It exhibits border-rank phenomena where
 
-$$\operatorname{rank}_\otimes(F) > \liminf_{\epsilon \to 0} \operatorname{rank}_\otimes(F + \epsilon G)$$.
+$$\operatorname{rank}_\otimes(F) > \liminf_{\epsilon \to 0} \operatorname{rank}_\otimes(F + \epsilon G)$$
 
 So finding the period of a specific $f$ depends extremely hard on what representation we can get for it, not merely on what representation exists in principle. This is why our main result is stated conditionally, and why the conjecture that modular exponentiation
 
