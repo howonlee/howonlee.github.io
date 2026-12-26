@@ -1,12 +1,12 @@
-Butlerian Note: All the LaTeX was made by LLM. All the writing was done by me.
+Butlerian Note: All the LaTeX and the visualizations were done by LLM. All the writing was done by me.
 
 # Introduction
 
 There is a naivety that people often get caught up in when they see the edifice of quantum computing: "What if we could just do quantum computing for a subset of the overall problem when dealing with problems and just do classical computing for the rest?"
 
-In fact, that is already baked into the notion of quantum computing in the first place. 4000 classical bits of memory is so cheap that it's impossible to actually buy as few as 4000 bits: you are forced to buy 2 GB and then to do the division to find how enormously cheap 4000 bits. Boggles the mind. 4000 quality, entangling, error-corrected, non-adiabatic quantum bits is beyond the current capability of the human race. Perhaps if a world-power nation-state decided to devote 5% of its GDP to it for a decade. Perhaps. So every quantum algorithm of note has its classical section and its quantum core.
+In fact, that is already baked into the notion of quantum computing in the first place. 4000 classical bits of memory is so cheap that it's impossible to actually buy as few as 4000 bits: you are forced to buy 2 GB and then to do the division to find how enormously cheap 4000 bits. Boggles the mind.
 
-# The Sleight of Hand
+4000 quality, entangling, error-corrected, non-adiabatic quantum bits is beyond the current capability of the human race. Perhaps if a world-power nation-state decided to devote 5% of its GDP to it for a decade. Perhaps. So every quantum algorithm of note has its classical section and its quantum core.
 
 So what is the core, ineluctable thing that needs to be done by a quantum system for the most serious quantum problems (that of finding hidden abelian subgroups, chief among them the hidden abelian subgroup of integer factorizations of large semiprime integers)? Period finding. Given a $f(x)$, find $T$ such that $f(x) = f(x + T)$. Trivial when you are allowed to take $O(T)$ computation, but Shor's algorithm doesn't. It takes $polylog(T)$, much, much faster. This, and only this, is the quantum magic, the light on the face of the deep.
 
